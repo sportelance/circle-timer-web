@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTimer } from '../context/TimerContext'
 import './TimeWheel.css'
 
@@ -50,6 +50,9 @@ export default function TimeWheel() {
   // Set only by real user scrolling (touch drag / wheel) so that snap
   // selection ignores programmatic and focus-induced scrolls
   const interactedRef = useRef(false)
+  // Item currently centered under the indicator while scrolling (preview)
+  const [centeredIndex, setCenteredIndex] = useState<number | null>(null)
+  const centeredIndexRef = useRef<number | null>(null)
 
   const handleTimeSelect = (option: TimeOption) => {
     if (state.isRunning) {
@@ -74,7 +77,10 @@ export default function TimeWheel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Apply selection when scrolling settles (scrollend or debounced scroll fallback)
+  // Live preview while scrolling + commit selection once scrolling settles.
+  // Settling is detected by scroll quiescence (150ms after the last scroll
+  // event) rather than scrollend, because each wheel tick's snap can fire
+  // scrollend immediately and would commit/clear mid-gesture.
   useEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
@@ -82,16 +88,37 @@ export default function TimeWheel() {
     const applySelection = () => {
       if (!interactedRef.current) return
       interactedRef.current = false
+      setCenteredIndex(null)
+      centeredIndexRef.current = null
       const index = Math.max(
         0,
         Math.min(TIME_OPTIONS.length - 1, Math.round(scroller.scrollLeft / ITEM_PITCH)),
       )
       const option = TIME_OPTIONS[index]
-      // Guard: a late scrollend after the initial programmatic scroll must not
+      // Guard: a late settle after the initial programmatic scroll must not
       // dispatch SET_DURATION (which would reset an already-running timer)
       if (option.value !== state.settings.duration) {
         handleTimeSelect(option)
       }
+    }
+
+    const scheduleSettle = () => {
+      if (debounceTimeoutRef.current !== null) window.clearTimeout(debounceTimeoutRef.current)
+      debounceTimeoutRef.current = window.setTimeout(applySelection, 150)
+    }
+
+    // Update the centered-item preview and reset the settle timer
+    const onScroll = () => {
+      if (!interactedRef.current) return
+      const index = Math.max(
+        0,
+        Math.min(TIME_OPTIONS.length - 1, Math.round(scroller.scrollLeft / ITEM_PITCH)),
+      )
+      if (index !== centeredIndexRef.current) {
+        centeredIndexRef.current = index
+        setCenteredIndex(index)
+      }
+      scheduleSettle()
     }
 
     // Desktop mouse wheels only scroll vertically — translate to horizontal.
@@ -113,27 +140,16 @@ export default function TimeWheel() {
       interactedRef.current = true
     }
 
-    let cleanup = () => {}
-    if ('onscrollend' in window) {
-      scroller.addEventListener('scrollend', applySelection)
-      cleanup = () => scroller.removeEventListener('scrollend', applySelection)
-    } else {
-      const debounced = () => {
-        if (debounceTimeoutRef.current !== null) window.clearTimeout(debounceTimeoutRef.current)
-        debounceTimeoutRef.current = window.setTimeout(applySelection, 150)
-      }
-      scroller.addEventListener('scroll', debounced)
-      cleanup = () => {
-        scroller.removeEventListener('scroll', debounced)
-        if (debounceTimeoutRef.current !== null) window.clearTimeout(debounceTimeoutRef.current)
-      }
-    }
     scroller.addEventListener('wheel', onWheel, { passive: false })
     scroller.addEventListener('pointercancel', onPointerCancel)
+    scroller.addEventListener('scroll', onScroll)
     return () => {
-      cleanup()
       scroller.removeEventListener('wheel', onWheel)
       scroller.removeEventListener('pointercancel', onPointerCancel)
+      scroller.removeEventListener('scroll', onScroll)
+      if (debounceTimeoutRef.current !== null) window.clearTimeout(debounceTimeoutRef.current)
+      setCenteredIndex(null)
+      centeredIndexRef.current = null
     }
     // state.settings.duration read at event time — include so the guard sees fresh values
   }, [state.settings.duration, state.isRunning])
@@ -141,18 +157,22 @@ export default function TimeWheel() {
   return (
     <div className="time-wheel">
       <div className="time-wheel__scroller" ref={scrollerRef}>
-        {TIME_OPTIONS.map((option) => (
-          <button
-            type="button"
-            key={option.value}
-            className={`time-wheel__item${
-              state.settings.duration === option.value ? ' time-wheel__item--selected' : ''
-            }`}
-            onClick={() => handleTimeSelect(option)}
-          >
-            {option.display}
-          </button>
-        ))}
+        {TIME_OPTIONS.map((option, index) => {
+          const isSelected = state.settings.duration === option.value
+          const isCentered = !isSelected && centeredIndex === index
+          return (
+            <button
+              type="button"
+              key={option.value}
+              className={`time-wheel__item${isSelected ? ' time-wheel__item--selected' : ''}${
+                isCentered ? ' time-wheel__item--centered' : ''
+              }`}
+              onClick={() => handleTimeSelect(option)}
+            >
+              {option.display}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
