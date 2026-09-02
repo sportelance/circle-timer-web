@@ -1,0 +1,237 @@
+.settings-modal__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: settings-modal-fade-in 0.2s ease-out;
+}
+
+.settings-modal__panel {
+  background: #ffffff;
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: settings-modal-slide-up 0.25s ease-out;
+}
+
+@media (max-width: 600px) {
+  .settings-modal__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 85vh;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@keyframes settings-modal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes settings-modal-slide-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.settings-modal__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #e0e0e0;
+  flex-shrink: 0;
+}
+
+.settings-modal__title {
+  font-size: 24px;
+  font-weight: bold;
+  color: #333;
+  margin: 0;
+}
+
+.settings-modal__close {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: #f5f5f5;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.settings-modal__tabs {
+  display: flex;
+  padding: 0 20px;
+  border-bottom: 1px solid #e0e0e0;
+  flex-shrink: 0;
+}
+
+.settings-modal__tab {
+  flex: 1;
+  padding: 15px 0;
+  text-align: center;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-size: 16px;
+  color: #666;
+  cursor: pointer;
+}
+
+.settings-modal__tab--active {
+  border-bottom-color: #4a90e2;
+  color: #4a90e2;
+  font-weight: 600;
+}
+
+.settings-modal__content {
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.settings-modal__section {
+  margin-bottom: 10px;
+}
+
+.settings-modal__section-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 20px;
+}
+
+.settings-modal__setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid #f0f0f0;
+  gap: 12px;
+}
+
+.settings-modal__setting-label {
+  font-size: 16px;
+  color: #333;
+}
+
+.settings-modal__sound-row {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+
+.settings-modal__sound-current {
+  margin-left: 12px;
+  color: #666;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.settings-modal__sound-list {
+  margin-left: 10px;
+  margin-top: 10px;
+}
+
+.settings-modal__sound-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+
+.settings-modal__sound-option-label {
+  color: #333;
+  font-size: 16px;
+}
+
+.settings-modal__sound-option-label--selected {
+  font-weight: bold;
+}
+
+.settings-modal__color-section {
+  margin-bottom: 25px;
+}
+
+.settings-modal__color-section-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+  margin: 0 0 5px;
+}
+
+.settings-modal__color-section-subtitle {
+  font-size: 12px;
+  color: #666;
+  margin: 0 0 15px;
+  font-style: italic;
+}
+
+.settings-modal__color-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.settings-modal__swatch {
+  height: 50px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.settings-modal__swatch--selected {
+  border-color: #333;
+}
+
+.settings-modal__swatch--disabled {
+  opacity: 0.5;
+  border-color: #ff0000;
+  cursor: default;
+}
+
+.settings-modal__swatch:focus-visible {
+  outline: 2px solid #4a90e2;
+  outline-offset: 2px;
+}
