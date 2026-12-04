@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTimer } from '../context/TimerContext'
 import { useTimerEngine } from '../hooks/useTimerEngine'
+import { useWakeLock } from '../hooks/useWakeLock'
 import CircleTimer from '../components/CircleTimer'
 import TimeWheel from '../components/TimeWheel'
 import SettingsButton from '../components/SettingsButton'
@@ -12,6 +13,8 @@ export default function TimerScreen() {
   const { stopSound } = useTimerEngine()
   const { state, dispatch } = useTimer()
   const [showSettings, setShowSettings] = useState(false)
+
+  useWakeLock(state.isRunning)
 
   const handleReset = () => {
     stopSound()

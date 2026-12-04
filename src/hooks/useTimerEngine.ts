@@ -14,6 +14,7 @@ export function useTimerEngine() {
   const hasBeenResetRef = useRef(false)
   const completionFiredRef = useRef(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const unlockedAudioRef = useRef<HTMLAudioElement | null>(null)
 
   // Anchor a new timing segment whenever the timer starts; drop it when it stops.
   useEffect(() => {
@@ -38,6 +39,50 @@ export function useTimerEngine() {
       // ignore playback errors
     }
   }
+
+  // iOS only allows programmatic playback once the element has been started
+  // from a user gesture. Prime it silently on the next tap so the completion
+  // sound can play later without a gesture.
+  const unlockAudio = () => {
+    const audio = audioRef.current
+    if (!audio || unlockedAudioRef.current === audio) return
+    unlockedAudioRef.current = audio
+    try {
+      audio.muted = true
+      const promise = audio.play()
+      if (promise !== undefined) {
+        promise
+          .then(() => {
+            audio.pause()
+            audio.currentTime = 0
+            audio.muted = false
+          })
+          .catch(() => {
+            audio.muted = false
+          })
+      } else {
+        audio.pause()
+        audio.currentTime = 0
+        audio.muted = false
+      }
+    } catch {
+      audio.muted = false
+    }
+  }
+
+  useEffect(() => {
+    const onGesture = () => unlockAudio()
+    window.addEventListener('pointerdown', onGesture)
+    window.addEventListener('touchstart', onGesture)
+    window.addEventListener('keydown', onGesture)
+    return () => {
+      window.removeEventListener('pointerdown', onGesture)
+      window.removeEventListener('touchstart', onGesture)
+      window.removeEventListener('keydown', onGesture)
+    }
+    // unlockAudio reads refs only — stable across renders
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // rAF loop — elapsed derives from performance.now(), so no drift and no
   // per-tick effect recreation. rAF pauses in background tabs; on return the
@@ -92,6 +137,7 @@ export function useTimerEngine() {
     const audio = new Audio(SOUND_FILES[state.settings.soundFile])
     audio.preload = 'auto'
     audioRef.current = audio
+    unlockedAudioRef.current = null
     return () => {
       audio.pause()
       audioRef.current = null
